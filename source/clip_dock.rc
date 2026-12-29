@@ -1,0 +1,28 @@
+#include <winver.h>
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,6,0
+ PRODUCTVERSION 1,0,6,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+ FILESUBTYPE 0
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "CompanyName", "ClipDock"
+   VALUE "FileDescription", "ClipDock OBS Replay Buffer plugin"
+   VALUE "FileVersion", "1.0.6.0"
+   VALUE "InternalName", "clip-dock"
+   VALUE "OriginalFilename", "clip-dock.dll"
+   VALUE "ProductName", "ClipDock"
+   VALUE "ProductVersion", "1.0.6"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0409, 1200
+ END
+END

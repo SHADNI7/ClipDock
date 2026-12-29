@@ -1,0 +1,9 @@
+param([string]$Ffmpeg=(Get-Command ffmpeg.exe -ErrorAction Stop).Source)
+$ErrorActionPreference='Stop';$q=$PSScriptRoot
+foreach($f in 'synthetic-replay-long.mkv','synthetic-replay-short.mkv','sync30\source.mkv'){if(Test-Path -LiteralPath (Join-Path $q $f)){throw "Fixture already exists: $f"}}
+$a='aevalsrc=if(between(t\,170\,172)\,0.28*sin(2*PI*440*t)\,0):s=48000:d=178.5';$b='aevalsrc=if(between(t\,170\,172)\,0.28*sin(2*PI*880*t)\,0):s=48000:d=178.5';$vf="drawbox=x=0:y=0:w=100:h=100:color=black:t=fill,drawbox=x=0:y=0:w=100:h=100:color=red:t=fill:enable='gte(t,170)'"
+& $Ffmpeg -hide_banner -loglevel error -nostdin -n -f lavfi -i 'testsrc2=size=640x360:rate=2:duration=178.5' -f lavfi -i $a -f lavfi -i $b -map 0:v:0 -map 1:a:0 -map 2:a:0 -vf $vf -filter_threads 1 -c:v libx264 -preset ultrafast -crf 30 -threads 1 -c:a aac -b:a 64k -t 178.5 "$q\synthetic-replay-long.mkv";if($LASTEXITCODE){throw 'long fixture failed'}
+& $Ffmpeg -hide_banner -loglevel error -nostdin -n -i "$q\synthetic-replay-long.mkv" -t 7.5 -map 0:v -map 0:a -c copy "$q\synthetic-replay-short.mkv";if($LASTEXITCODE){throw 'short fixture failed'}
+New-Item -ItemType Directory "$q\sync30" -Force|Out-Null;$a='aevalsrc=if(between(t\,12.35\,13.35)\,0.28*sin(2*PI*440*t)\,0):s=48000:d=20.25';$b='aevalsrc=if(between(t\,12.35\,13.35)\,0.28*sin(2*PI*880*t)\,0):s=48000:d=20.25';$vf="drawbox=x=0:y=0:w=60:h=60:color=black:t=fill,drawbox=x=0:y=0:w=60:h=60:color=red:t=fill:enable='gte(t,12.35)'"
+& $Ffmpeg -hide_banner -loglevel error -nostdin -n -f lavfi -i 'testsrc2=size=320x180:rate=30:duration=20.25' -f lavfi -i $a -f lavfi -i $b -map 0:v:0 -map 1:a:0 -map 2:a:0 -vf $vf -filter_threads 1 -c:v libx264 -preset ultrafast -crf 30 -threads 1 -c:a aac -b:a 64k -t 20.25 "$q\sync30\source.mkv";if($LASTEXITCODE){throw 'sync fixture failed'}
+Write-Output 'Synthetic test fixtures generated. No music, external videos, or account content involved.'

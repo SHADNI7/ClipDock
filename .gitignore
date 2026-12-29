@@ -1,0 +1,16 @@
+/sdk/
+/build/
+/release/
+/QA/results/
+*.obj
+*.lib
+*.exp
+*.pdb
+*.exe
+*.dll
+*.log
+*.json
+*.mkv
+*.mp4
+*.bin
+*.srt

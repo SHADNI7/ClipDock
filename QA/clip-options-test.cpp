@@ -1,0 +1,17 @@
+#include "clip_options.h"
+#include "live_preview.h"
+#include <QCoreApplication>
+#include <QPainter>
+#include <cstdio>
+// Unit fixture only: never initializes or accesses OBS. Actual UI uses the real LivePreview implementation.
+LivePreview::~LivePreview()=default;
+bool LivePreview::request(){return false;}
+QImage LivePreview::takeFrame(){return {};}
+void LivePreview::stop(){}
+int main(int argc,char** argv){QCoreApplication a(argc,argv);int pass=0,all=0;auto ck=[&](bool v,const char* s){++all;if(v)++pass;else std::printf("FAIL %s\n",s);};
+ ClipOptions d=ClipOptions::fromJson({});ck(d.verticalHeight==1920&&d.targetFps==60,"default 1080p60 cap");ck(d.audioMode==ClipAudioMode::All&&!d.normalizeAudio&&!d.safeGuide&&!d.stacked,"default original audio/no guide");
+ ClipJob original;original.portrait=false;d.apply(original);ck(original.targetFps==0&&!original.stacked,"original mode unchanged");ClipJob portrait;portrait.portrait=true;d.apply(portrait);ck(portrait.targetFps==60&&portrait.verticalHeight==1920,"portrait cap");
+ ClipOptions o;o.stacked=true;o.webcamTop=true;o.gameROI={0,0,50,100};o.webcamROI={50,0,50,100};o.webcamHeightPercent=30;o.audioMode=ClipAudioMode::GameAndMic;o.gameTrack=3;o.micTrack=5;o.verticalHeight=1280;o.targetFps=30;o.normalizeAudio=true;o.safeGuide=true;o.safeTop=10;o.safeSide=20;o.safeBottom=25;auto restored=ClipOptions::fromJson(o.toJson());ck(restored.toJson()==o.toJson(),"full option roundtrip, profile-safe");restored.apply(portrait);ck(portrait.stacked&&portrait.webcamTop&&portrait.gameTrack==3&&portrait.micTrack==5&&portrait.audioMode==ClipAudioMode::GameAndMic&&portrait.normalizeAudio&&portrait.verticalHeight==1280&&portrait.targetFps==30,"job mapping");
+ QJsonObject bad={{"audio_mode",999},{"game_track",0},{"mic_track",999},{"webcam_height",999},{"target_fps",120},{"vertical_height",600},{"safe_top",99},{"safe_bottom",-99},{"safe_side",80},{"game_roi",QJsonObject{{"x",99},{"y",-10},{"w",100},{"h",0}}}};ClipOptions b=ClipOptions::fromJson(bad);ck(b.gameTrack==1&&b.micTrack==6&&b.webcamHeightPercent==60,"corrupt track/height clamp");ck(b.gameROI==QRectF(0,0,100,5),"corrupt ROI clamp");ck(b.safeTop==40&&b.safeBottom==0&&b.safeSide==30&&b.targetFps==0&&b.verticalHeight==1920&&b.audioMode==ClipAudioMode::All,"corrupt guide/video/mode clamp");
+ QImage src(400,200,QImage::Format_RGB32);src.fill(Qt::red);{QPainter painter(&src);painter.fillRect(QRect(200,0,200,200),Qt::blue);}QImage top=renderPortraitPreview(src,o,false,50,180);ck(top.size()==QSize(180,320),"portrait aspect");ck(top.pixelColor(90,40)==QColor(Qt::blue)&&top.pixelColor(90,170)==QColor(Qt::red),"webcam above game actual regions");o.webcamTop=false;QImage bottom=renderPortraitPreview(src,o,false,50,180);ck(bottom.pixelColor(90,40)==QColor(Qt::red)&&bottom.pixelColor(90,270)==QColor(Qt::blue),"webcam below game");QImage fit=renderPortraitPreview(src,o,true,50,180);ck(fit.pixelColor(90,4)==QColor(Qt::black)&&fit.pixelColor(90,100)==QColor(Qt::red),"game fit letterboxes only game");
+ o.safeGuide=false;ck(fit==renderPortraitPreview(src,o,true,50,180),"safe guide never baked");o.stacked=false;QImage left=renderPortraitPreview(src,o,false,0,180),right=renderPortraitPreview(src,o,false,100,180);ck(left.pixelColor(90,160)==QColor(Qt::red)&&right.pixelColor(90,160)==QColor(Qt::blue),"horizontal anchor matches crop");ck(renderPortraitPreview({},o,false,50).isNull(),"null source honest");std::printf("CLIP OPTIONS %d/%d\n",pass,all);return pass==all?0:1;}
